@@ -363,7 +363,7 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
     </div>
     <div class="field"><label>Assign to Portfolio Companies</label>
       <select id="ap-companies" multiple style="height:90px;">
-        <option>Limy AI</option><option>Blings</option><option>Cytrix</option>
+        <option>Limy AI</option><option>Blings</option><option value="Cytrix">FAZE (Cytrix)</option>
         <option>VISITT</option><option>Sency AI</option><option>Shavit Group</option>
         <option>Jessica Energy</option><option>Enabley</option><option>RePower</option>
       </select>
@@ -485,7 +485,7 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
     <div class="search-wrap" style="flex:1;margin:0;"><span class="search-icon">🔍</span><input id="cl-search" placeholder="Search client, company, sector…" oninput="renderClientsPage()" style="margin:0;"/></div>
     <select id="cl-co-filter" style="margin:0;width:160px;" onchange="renderClientsPage()">
       <option value="">All companies</option>
-      <option>Limy AI</option><option>Blings</option><option>Cytrix</option>
+      <option>Limy AI</option><option>Blings</option><option value="Cytrix">FAZE (Cytrix)</option>
       <option>VISITT</option><option>Sency AI</option><option>Shavit Group</option>
       <option>Enabley</option><option>RePower</option>
     </select>
@@ -525,6 +525,9 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
     <button id="bdt-linkedin" onclick="switchBDTab('linkedin')"
       style="padding:8px 18px;border-radius:8px;border:none;cursor:pointer;font-size:12px;font-weight:600;
         background:transparent;color:var(--muted);">🔗 LinkedIn</button>
+    <button id="bdt-outreach" onclick="switchBDTab('outreach')"
+      style="padding:8px 18px;border-radius:8px;border:none;cursor:pointer;font-size:12px;font-weight:600;
+        background:transparent;color:var(--muted);">📤 Outreach</button>
   </div>
 
   <!-- MATCHING TAB -->
@@ -534,7 +537,7 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
       <div class="field"><label>Company</label>
         <select id="m-co" style="margin:0;">
           <option value="">— Choose —</option>
-          <option>Limy AI</option><option>Blings</option><option>Cytrix</option>
+          <option>Limy AI</option><option>Blings</option><option value="Cytrix">FAZE (Cytrix)</option>
           <option>VISITT</option><option>Sency AI</option><option>Shavit Group</option>
           <option>Jessica Energy</option><option>Enabley</option><option>RePower</option>
         </select>
@@ -628,7 +631,7 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
         <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);display:block;margin-bottom:8px;">Focus on portfolio company</label>
         <select id="li-co" style="margin:0;width:100%;">
           <option value="">All companies</option>
-          <option>Limy AI</option><option>Blings</option><option>Cytrix</option>
+          <option>Limy AI</option><option>Blings</option><option value="Cytrix">FAZE (Cytrix)</option>
           <option>VISITT</option><option>Sency AI</option><option>Shavit Group</option>
           <option>Enabley</option><option>RePower</option>
         </select>
@@ -691,7 +694,7 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
         <div class="field"><label>Portfolio Company</label>
           <select id="l-co" style="margin:0;">
             <option value="">— Choose —</option>
-            <option>Limy AI</option><option>Blings</option><option>Cytrix</option>
+            <option>Limy AI</option><option>Blings</option><option value="Cytrix">FAZE (Cytrix)</option>
             <option>VISITT</option><option>Sency AI</option><option>Shavit Group</option>
             <option>Jessica Energy</option><option>Enabley</option><option>RePower</option>
           </select>
@@ -710,6 +713,52 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
     <div id="lead-out"></div>
   </div><!-- end bd-tab-leads -->
 
+  <!-- OUTREACH TAB -->
+  <div id="bd-tab-outreach" style="display:none;">
+    <div class="page-title">📤 Outreach — FAZE</div>
+    <div class="page-sub">Score all your LinkedIn connections, generate a personal message for each, send manually, track replies and meetings.</div>
+
+    <div style="background:var(--surf);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px;">
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;">
+        <div style="flex:1;min-width:200px;">
+          <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);display:block;margin-bottom:8px;">Connections.csv</label>
+          <input type="file" id="ot-file" accept=".csv" style="margin:0;font-size:12px;" onchange="otLoadFile()"/>
+        </div>
+        <div style="min-width:140px;">
+          <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);display:block;margin-bottom:8px;">Message language</label>
+          <select id="ot-lang" style="margin:0;width:100%;"><option value="he">עברית</option><option value="en">English</option></select>
+        </div>
+        <div style="min-width:200px;">
+          <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);display:block;margin-bottom:8px;">The ask</label>
+          <select id="ot-ask" style="margin:0;width:100%;">
+            <option value="owner">Who owns app-security testing? (intro)</option>
+            <option value="call">15-min call</option>
+            <option value="demo">Short demo on their app</option>
+          </select>
+        </div>
+        <div style="min-width:120px;">
+          <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);display:block;margin-bottom:8px;">How many</label>
+          <select id="ot-n" style="margin:0;width:100%;"><option>20</option><option selected>50</option><option>100</option></select>
+        </div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" id="ot-score-btn" onclick="otScoreAll()" disabled>1. Score connections</button>
+        <button class="btn btn-primary btn-sm" id="ot-gen-btn" onclick="otGenerate()" disabled>2. Generate messages</button>
+        <span id="ot-status" style="font-size:12px;color:var(--muted);"></span>
+      </div>
+      <div style="font-size:11px;color:var(--muted2);margin-top:10px;line-height:1.6;">
+        Scoring runs locally on all connections (title + company). Messages are generated by Claude in batches of 10 for the top-scored people not yet in the queue.
+        Sending is manual: Copy → open profile → paste → send. Recommended cap: 25 per day.
+      </div>
+    </div>
+
+    <div id="ot-metrics" style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px;"></div>
+    <div id="ot-preview"></div>
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;" id="ot-filters"></div>
+    <div id="ot-queue"></div>
+  </div><!-- end bd-tab-outreach -->
+
+
 </div>
 
 <!-- LEADS (hidden) -->
@@ -721,7 +770,7 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
       <div class="field"><label>Portfolio Company</label>
         <select id="l-co" style="margin:0;">
           <option value="">— Choose —</option>
-          <option>Limy AI</option><option>Blings</option><option>Cytrix</option>
+          <option>Limy AI</option><option>Blings</option><option value="Cytrix">FAZE (Cytrix)</option>
           <option>VISITT</option><option>Sency AI</option><option>Shavit Group</option>
           <option>Jessica Energy</option><option>Enabley</option><option>RePower</option>
         </select>
@@ -1379,7 +1428,8 @@ async function runLinkedInMatch(){
   results.innerHTML=`<div style="text-align:center;padding:40px;color:var(--muted);"><div class="spinner" style="margin:0 auto 12px;"></div>מנתח ${liConnections.length} קשרים…</div>`;
 
   // Prepare connections summary (limit to 200)
-  const sample=liConnections.slice(0,200).map(r=>{
+  const _kf=keywordFilter(liConnections);
+  const sample=(_kf.length?_kf:liConnections).slice(0,300).map(r=>{
     const name=`${r['First Name']||r['first name']||''} ${r['Last Name']||r['last name']||''}`.trim();
     const title=r['Position']||r['position']||r['Title']||r['title']||'';
     const company=r['Company']||r['company']||'';
@@ -3294,8 +3344,209 @@ Raw JSON only, no markdown.`,
     console.error(e);
   }
 }
+
+// ============================================================
+// OUTREACH (FAZE) — scoring, message generation, queue, metrics
+// ============================================================
+const OT_KEY='tailwind_outreach_v1';
+const OT_STATUS={tosend:'To send',sent:'Sent',replied:'Replied',meeting:'Meeting',no:'Not relevant'};
+const OT_DAILY_CAP=25;
+let otRows=[];      // parsed connections
+let otScored=[];    // scored candidates
+let otQueue=[];     // persisted queue
+let otFilter='all';
+try{otQueue=JSON.parse(localStorage.getItem(OT_KEY)||'[]');}catch(e){otQueue=[];}
+let otSkipped=new Set();
+try{otSkipped=new Set(JSON.parse(localStorage.getItem(OT_KEY+'_skip')||'[]'));}catch(e){}
+function otSaveSkip(){localStorage.setItem(OT_KEY+'_skip',JSON.stringify([...otSkipped]));}
+
+const FAZE_PROFILE=`FAZE (formerly Cytrix) sells an Offensive Security Orchestration platform built around an Agentic Red Team: autonomous AI agents (25+) that attack apps, APIs and cloud environments continuously, including authenticated areas behind login, then validate findings, prioritize, and retest after the fix. Replaces or complements once-a-year manual pen tests. Public facts that may be used: 50 enterprise customers including several Fortune 500 (company announcement, Sept 2026). Buyers: CISO, head of AppSec / product security, security leaders; CTO or CEO in smaller companies. Do NOT invent customer names, numbers, or results.`;
+
+function otEsc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function otSave(){localStorage.setItem(OT_KEY,JSON.stringify(otQueue));}
+function otKey(r){return ((r.url||'')||(r.name+'|'+r.company)).toLowerCase();}
+
+const OT_MIN=35; // minimum score to be considered a relevant candidate
+function otScore(r){
+  const title=(r.position||r.title||r['job title']||'').toLowerCase();
+  const company=(r.company||r['company name']||'').toLowerCase();
+  if(!title||!company)return{score:0,tags:['missing title/company']};
+  // hard exclusions: not a buyer or a route to a buyer
+  const badTitle=/recruit|talent|\bhr\b|human resources|student|intern\b|junior|analyst|sales|business development|account (executive|manager)|customer success|solutions? (engineer|architect)|pre-?sales|marketing|partnerships?|investor|venture|\bvc\b|angel|advisor|consultant|freelanc|independent|retired|former|ex-|open to work|looking for|seeking|professor|lecturer|researcher|journalist|author|coach|trainer/;
+  if(badTitle.test(title))return{score:0,tags:['excluded role']};
+  const competitors=['xbow','hadrian','breachlock','pentera','horizon3','cobalt','synack','bugcrowd','hackerone','cymulate','picus','nodezero','faze','cytrix','tailwind'];
+  if(competitors.some(k=>company.includes(k)))return{score:0,tags:['competitor/own']};
+  const tags=[];let base=0;
+  const rules=[
+    [/\bciso\b|chief information security|chief security officer|chief cyber/,55,'CISO'],
+    [/(head|vp|vice president|director|lead|manager)[^,|]{0,25}(information security|infosec|cyber|security)/,48,'Security leader'],
+    [/(application|product|software) security|appsec|devsecops|secure (development|sdlc)/,45,'AppSec'],
+    [/\bcio\b|chief information officer/,36,'CIO'],
+    [/\bcto\b|chief technology officer/,36,'CTO'],
+    [/(vp|vice president|head|director)[^,|]{0,12}(engineering|r&d|r\&d|development|platform|infrastructure|technology)/,30,'Eng leader'],
+    [/\bceo\b|chief executive|founder|co-founder|managing director|general manager/,28,'CEO/Founder'],
+    [/(it director|head of it|it manager|director of it)/,30,'IT lead']
+  ];
+  rules.forEach(([re,v,t])=>{if(re.test(title)){if(v>base)base=v;tags.push(t);}});
+  if(!base)return{score:0,tags:['no buyer title']};
+  // company type
+  const buyerKw=['bank','fintech','financ','pay','insur','capital','lending','credit','trading','crypto','wallet','cloud','saas','software','platform','app','digital','tech','data','ai','health','medical','commerce','market','retail','telecom','mobility','travel','gaming','edu'];
+  const vendorKw=['security','cyber','infosec','defense','defence','pentest','consult','agency','solutions','advisory','integrator','mssp','reseller','distribut','recruit','staffing','capital partners','ventures','vc'];
+  const isVendor=vendorKw.some(k=>company.includes(k));
+  const isBuyer=buyerKw.some(k=>company.includes(k));
+  let sc=base;
+  if(isBuyer){sc+=10;tags.push('buyer-type co.');}
+  if(isVendor){sc-=30;tags.push('vendor/consultancy co.');}
+  return{score:Math.max(sc,0),tags:[...new Set(tags)]};
+}
+
+function otLoadFile(){
+  const f=document.getElementById('ot-file').files[0];
+  if(!f)return;
+  const rd=new FileReader();
+  rd.onload=e=>{
+    otRows=parseCSV(e.target.result).map(r=>({
+      name:((r['first name']||r.firstname||'')+' '+(r['last name']||r.lastname||'')).trim(),
+      title:r.position||r.title||r['job title']||'',
+      company:r.company||r['company name']||'',
+      url:r.url||r['profile url']||'',
+      email:r['email address']||r.email||'',
+      connected:r['connected on']||''
+    })).filter(r=>r.name);
+    document.getElementById('ot-status').textContent=otRows.length+' connections loaded';
+    document.getElementById('ot-score-btn').disabled=false;
+    otScoreAll();
+  };
+  rd.readAsText(f);
+}
+
+function otScoreAll(){
+  const have=new Set(otQueue.map(otKey));
+  otScored=otRows.map(r=>{const s=otScore(r);return{...r,score:s.score,tags:s.tags};})
+    .filter(r=>r.score>=OT_MIN&&!otSkipped.has(otKey(r))).sort((a,b)=>b.score-a.score);
+  const fresh=otScored.filter(r=>!have.has(otKey(r)));
+  const tierA=otScored.filter(r=>r.score>=48).length;
+  document.getElementById('ot-status').textContent=
+    `${otRows.length} connections → ${otScored.length} relevant after filtering (${tierA} top tier), ${fresh.length} not yet in queue. Everything else was excluded (no buyer title, vendors, consultants, recruiters, investors, competitors).`;
+  document.getElementById('ot-gen-btn').disabled=!fresh.length;
+  const top=fresh.slice(0,15);
+  document.getElementById('ot-preview').innerHTML=top.length?`
+    <div style="background:var(--surf);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:16px;">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:8px;">Top candidates (preview)</div>
+      ${top.map(r=>`<div style="font-size:12px;padding:4px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:10px;">
+        <span><strong>${otEsc(r.name)}</strong> · ${otEsc(r.title)} @ ${otEsc(r.company)}</span>
+        <span style="color:var(--muted);white-space:nowrap;">${r.score} · ${otEsc(r.tags.join(', '))}</span></div>`).join('')}
+    </div>`:'';
+}
+
+async function otGenerate(){
+  const n=parseInt(document.getElementById('ot-n').value,10)||50;
+  const lang=document.getElementById('ot-lang').value;
+  const ask=document.getElementById('ot-ask').value;
+  const have=new Set(otQueue.map(otKey));
+  const todo=otScored.filter(r=>!have.has(otKey(r))).slice(0,n);
+  if(!todo.length)return;
+  const btn=document.getElementById('ot-gen-btn');
+  const st=document.getElementById('ot-status');
+  btn.disabled=true;
+  const askTxt={
+    owner:'Ask a single small question: who at their company owns application/API security testing, and offer to pass along a short note. No meeting request.',
+    call:'Ask for a short 15-minute call, framed as low-pressure.',
+    demo:'Offer a short demo run against one of their own applications.'
+  }[ask];
+  const langTxt=lang==='he'?'Write in natural, casual Israeli Hebrew (as one professional to a contact, not marketing speak).':'Write in natural, concise English.';
+  let done=0,skipped=0;
+  for(let i=0;i<todo.length;i+=10){
+    const batch=todo.slice(i,i+10);
+    st.textContent=`Generating messages… ${done}/${todo.length}`;
+    try{
+      const res=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+        system:`You write LinkedIn direct messages for Omer Sadiv (Tailwind, Israeli BD firm) to people already in his network, to start a conversation about FAZE.
+${FAZE_PROFILE}
+First, for each person decide if they are a genuine fit: a CISO / security leader / AppSec leader / CTO / VP Engineering / IT leader, or a CEO/founder of a company that builds and runs its own software, apps or APIs at a real company. SKIP people who work at security vendors, consultancies, agencies, MSSPs, resellers, VCs, or who are unlikely to own or influence application security testing, or when title/company are too unclear to judge. When skipping, return {"i":<index>,"skip":true,"why":"..."}. Be strict: it is better to skip than to message someone irrelevant.
+Rules for people who fit: 3-4 short lines. First line warm and specific to the person's role/company (no generic flattery, no "I saw your profile"). Name one concrete pain relevant to their role (e.g. annual pen test vs continuous change, findings backlog growing faster than fixes, apps behind login). ${askTxt} Include an easy out. No buzzwords, no exclamation marks, no emojis, no links. Do not claim anything about the person's company you cannot know. ${langTxt}
+Return ONLY a JSON array with one object per index given: either {"i":<index>,"msg":"..."} or {"i":<index>,"skip":true,"why":"..."}. Raw JSON only.`,
+        messages:[{role:'user',content:batch.map((r,k)=>`${k} | ${r.name} | ${r.title} | ${r.company}`).join('\n')}]
+      })});
+      const raw=await res.text();
+      const data=JSON.parse(raw);
+      if(data.error)throw new Error(JSON.stringify(data.error));
+      const text=(data.content||[]).map(c=>c.text||'').join('').replace(/```json|```/g,'').trim();
+      const arr=JSON.parse(text);
+      arr.forEach(o=>{
+        const r=batch[o.i];if(!r)return;
+        if(o.skip||!o.msg){otSkipped.add(otKey(r));skipped++;return;}
+        otQueue.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),name:r.name,title:r.title,company:r.company,
+          url:r.url,email:r.email,score:r.score,tags:r.tags,msg:o.msg,status:'tosend',sentAt:null,updatedAt:Date.now()});
+        done++;
+      });
+      otSave();otSaveSkip();otRender();
+    }catch(e){
+      console.error(e);
+      st.textContent=`Stopped after ${done} messages (${skipped} filtered out): ${e.message}`;
+      btn.disabled=false;
+      return;
+    }
+  }
+  st.textContent=`Done — ${done} messages added, ${skipped} filtered out by the AI relevance check`;
+  otScoreAll();
+}
+
+function otSetStatus(id,v){
+  const q=otQueue.find(x=>x.id===id);if(!q)return;
+  q.status=v;q.updatedAt=Date.now();
+  if(v==='sent'&&!q.sentAt)q.sentAt=Date.now();
+  otSave();otRender();
+}
+function otEditMsg(id,v){const q=otQueue.find(x=>x.id===id);if(q){q.msg=v;otSave();}}
+function otCopy(id,open){
+  const q=otQueue.find(x=>x.id===id);if(!q)return;
+  const done=()=>{if(typeof notif==='function')notif('Message copied ✓');if(open&&q.url)window.open(q.url,'_blank');};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(q.msg).then(done,done);}else{done();}
+}
+function otDelete(id){otQueue=otQueue.filter(x=>x.id!==id);otSave();otRender();otScoreAll();}
+function otSetFilter(f){otFilter=f;otRender();}
+
+function otRender(){
+  const c={tosend:0,sent:0,replied:0,meeting:0,no:0};
+  otQueue.forEach(q=>{c[q.status]=(c[q.status]||0)+1;});
+  const sentTotal=c.sent+c.replied+c.meeting;
+  const repliedTotal=c.replied+c.meeting;
+  const rr=sentTotal?Math.round(100*repliedTotal/sentTotal):0;
+  const mp=sentTotal?(100*c.meeting/sentTotal).toFixed(1):'0.0';
+  const today=new Date();today.setHours(0,0,0,0);
+  const sentToday=otQueue.filter(q=>q.sentAt&&q.sentAt>=today.getTime()).length;
+  const card=(n,l,col)=>`<div class="stat"><div class="stat-n" style="${col?'color:'+col:''}">${n}</div><div class="stat-l">${l}</div></div>`;
+  document.getElementById('ot-metrics').innerHTML=
+    card(c.tosend,'To send')+card(sentTotal,'Sent ('+sentToday+'/'+OT_DAILY_CAP+' today)', sentToday>=OT_DAILY_CAP?'var(--red)':'')+
+    card(rr+'%','Reply rate','var(--blue)')+card(c.meeting,'Meetings','var(--green)')+card(mp,'Meetings per 100 sent','var(--yellow)');
+  const fl=[['all','All'],['tosend','To send'],['sent','Sent'],['replied','Replied'],['meeting','Meeting'],['no','Not relevant']];
+  document.getElementById('ot-filters').innerHTML=fl.map(([k,l])=>
+    `<button class="btn btn-xs" onclick="otSetFilter('${k}')" style="${otFilter===k?'background:var(--accent);color:#fff;':'background:var(--surf);color:var(--muted);'}border:1px solid var(--border);padding:5px 12px;border-radius:8px;cursor:pointer;">${l}${k==='all'?' ('+otQueue.length+')':' ('+(c[k]||0)+')'}</button>`).join('');
+  const rows=otQueue.filter(q=>otFilter==='all'||q.status===otFilter).sort((a,b)=>b.score-a.score);
+  document.getElementById('ot-queue').innerHTML=rows.length?rows.map(q=>`
+    <div style="background:var(--surf);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+        <div><span style="font-size:14px;font-weight:700;">${otEsc(q.name)}</span>
+          <span style="font-size:11px;color:var(--accent);margin-left:8px;">${otEsc(q.title)} @ ${otEsc(q.company)}</span>
+          <span style="font-size:10px;color:var(--muted);margin-left:8px;">${q.score} · ${otEsc((q.tags||[]).join(', '))}</span></div>
+        <select onchange="otSetStatus('${q.id}',this.value)" style="margin:0;width:auto;font-size:12px;">
+          ${Object.entries(OT_STATUS).map(([k,l])=>`<option value="${k}"${q.status===k?' selected':''}>${l}</option>`).join('')}
+        </select>
+      </div>
+      <textarea onchange="otEditMsg('${q.id}',this.value)" rows="4" style="width:100%;font-size:12px;line-height:1.6;margin:0 0 8px 0;">${otEsc(q.msg)}</textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-xs" onclick="otCopy('${q.id}',false)">Copy</button>
+        ${q.url?`<button class="btn btn-green btn-xs" onclick="otCopy('${q.id}',true)">Copy + open profile</button>`:''}
+        ${q.status==='tosend'?`<button class="btn btn-xs" onclick="otSetStatus('${q.id}','sent')" style="border:1px solid var(--border);background:var(--surf2);color:var(--text);cursor:pointer;border-radius:8px;padding:5px 12px;">Mark sent</button>`:''}
+        <button class="btn btn-xs" onclick="otDelete('${q.id}')" style="border:1px solid rgba(255,107,107,0.3);background:none;color:var(--red);cursor:pointer;border-radius:8px;padding:5px 12px;margin-left:auto;">Remove</button>
+      </div>
+    </div>`).join(''):`<div style="color:var(--muted);font-size:13px;padding:20px;text-align:center;">Queue is empty. Upload Connections.csv, score, then generate messages.</div>`;
+}
+document.addEventListener('DOMContentLoaded',otRender);
+
 function switchBDTab(tab){
-  ['match','linkedin','leads'].forEach(t=>{
+  ['match','linkedin','leads','outreach'].forEach(t=>{
     const el=document.getElementById('bd-tab-'+t);
     const btn=document.getElementById('bdt-'+t);
     if(el)el.style.display=t===tab?'block':'none';
