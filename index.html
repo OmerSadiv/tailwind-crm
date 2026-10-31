@@ -816,8 +816,8 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
     border:2px dashed var(--accent);border-radius:16px;z-index:10;
     align-items:center;justify-content:center;flex-direction:column;gap:8px;pointer-events:none;">
     <div style="font-size:32px;">📸</div>
-    <div style="font-size:13px;font-weight:700;color:var(--accent);">שחרר תמונה כאן</div>
-    <div style="font-size:11px;color:var(--muted);">AI יזהה פרטי ההזדמנות אוטומטית</div>
+    <div style="font-size:13px;font-weight:700;color:var(--accent);">שחרר מצגת, PDF או תמונה כאן</div>
+    <div style="font-size:11px;color:var(--muted);">AI ילמד את החברה או יזהה את ההזדמנות</div>
   </div>
 
   <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
@@ -826,6 +826,7 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
       <span style="font-size:9px;padding:2px 7px;border-radius:8px;background:rgba(0,229,176,0.1);border:1px solid rgba(0,229,176,0.2);color:var(--green);">LIVE</span>
     </div>
     <div style="display:flex;gap:6px;align-items:center;">
+      <button onclick="showKnowledge()" title="מה המערכת למדה" style="background:none;border:none;color:var(--muted2);cursor:pointer;font-size:13px;padding:2px;">📚</button>
       <button onclick="clearFloatChat()" title="נקה שיחה" style="background:none;border:none;color:var(--muted2);cursor:pointer;font-size:13px;padding:2px;">🗑</button>
       <button onclick="toggleFloatChat()" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;line-height:1;">×</button>
     </div>
@@ -837,7 +838,7 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
   <div id="float-img-preview" style="display:none;padding:8px 12px;border-top:1px solid var(--border);background:var(--surf2);">
     <div style="display:flex;align-items:center;gap:8px;">
       <img id="float-img-thumb" style="width:48px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--border2);" src=""/>
-      <div style="flex:1;font-size:11px;color:var(--muted);">תמונה מוכנה — לחץ ↑ לניתוח</div>
+      <div id="float-prev-label" style="flex:1;font-size:11px;color:var(--muted);">תמונה מוכנה — לחץ ↑ לניתוח</div>
       <button onclick="clearFloatImage()" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:16px;line-height:1;">×</button>
     </div>
   </div>
@@ -845,9 +846,9 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
   <div style="padding:10px 12px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;">
     <label title="העלה תמונה / צילום מסך" style="cursor:pointer;color:var(--muted);font-size:20px;padding:4px;border-radius:6px;transition:color 0.12s;line-height:1;"
       onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted)'">
-      📎<input type="file" id="float-img-input" accept="image/*" style="display:none;" onchange="handleFloatImageUpload(this)"/>
+      📎<input type="file" id="float-img-input" accept="image/*,.pdf,.pptx,.txt,.md,application/pdf" style="display:none;" onchange="handleFloatImageUpload(this)"/>
     </label>
-    <input id="float-input" type="text" placeholder="שאל שאלה, הדבק טקסט, או גרור תמונה…"
+    <input id="float-input" type="text" placeholder="שאל, הדבק טקסט, או גרור מצגת / PDF / תמונה…"
       style="flex:1;font-size:13px;" onkeydown="if(event.key==='Enter')sendFloatChat()"/>
     <button onclick="sendFloatChat()" class="btn btn-primary btn-sm" style="padding:7px 14px;">↑</button>
   </div>
@@ -3462,7 +3463,7 @@ async function otGenerate(){
     try{
       const res=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
         system:`You write LinkedIn direct messages for Omer Sadiv (Tailwind, Israeli BD firm) to people already in his network, to start a conversation about FAZE.
-${FAZE_PROFILE}
+${otFazeProfile()}
 First, for each person decide if they are a genuine fit: a CISO / security leader / AppSec leader / CTO / VP Engineering / IT leader, or a CEO/founder of a company that builds and runs its own software, apps or APIs at a real company. SKIP people who work at security vendors, consultancies, agencies, MSSPs, resellers, VCs, or who are unlikely to own or influence application security testing, or when title/company are too unclear to judge. When skipping, return {"i":<index>,"skip":true,"why":"..."}. Be strict: it is better to skip than to message someone irrelevant.
 Rules for people who fit: 3-4 short lines. First line warm and specific to the person's role/company (no generic flattery, no "I saw your profile"). Name one concrete pain relevant to their role (e.g. annual pen test vs continuous change, findings backlog growing faster than fixes, apps behind login). ${askTxt} Include an easy out. No buzzwords, no exclamation marks, no emojis, no links. Do not claim anything about the person's company you cannot know. ${langTxt}
 Return ONLY a JSON array with one object per index given: either {"i":<index>,"msg":"..."} or {"i":<index>,"skip":true,"why":"..."}. Raw JSON only.`,
@@ -4022,8 +4023,139 @@ function editCoWebsite(coId){
   notif('אתר Updated ✓');
   openCompanyModal(coId);
 }
+
+// ============================================================
+// COMPANY KNOWLEDGE (learned from decks / PDFs / chat) + document parsing
+// ============================================================
+const KN_KEY='tailwind_knowledge_v1';
+let KNOW={};
+try{KNOW=JSON.parse(localStorage.getItem(KN_KEY)||'{}');}catch(e){KNOW={};}
+let _lastDocName='';
+function esc4(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+const DOC_MODE_PROMPT=`
+
+DOCUMENT MODE: The user attached a company document (presentation / brochure / one-pager). Read it carefully and respond ONLY with raw JSON:
+{"action":"save_company_knowledge","company":"<best match from PORTFOLIO COMPANIES, FAZE = Cytrix; otherwise the company name in the document>","mode":"replace","profile":{"what":"what the company sells, 2 sentences","buyer":"who buys it (titles, company types)","pain_solved":"the pain it solves","differentiators":"what makes it different","proof_points":"ONLY facts, numbers and customers stated in the document","pricing_model":"if stated","competitors":"if stated","messaging_angles":"3 short outreach hooks","open_questions":"what the document does not tell us that we need before outreach"}}
+Never invent facts: write "—" when unknown. Use Hebrew values if the user wrote in Hebrew, otherwise English. If the user's note names the company, use that company.`;
+
+function saveKnowledge(company,profile,mode,sourceName){
+  const cur=KNOW[company]||{profile:{},sources:[],updatedAt:0};
+  Object.keys(profile||{}).forEach(k=>{
+    const v=profile[k];if(!v||v==='—')return;
+    if(mode==='append'&&cur.profile[k]&&cur.profile[k]!==v)cur.profile[k]=cur.profile[k]+'\n'+v;
+    else cur.profile[k]=v;
+  });
+  if(sourceName&&!cur.sources.includes(sourceName))cur.sources.push(sourceName);
+  cur.updatedAt=Date.now();
+  KNOW[company]=cur;
+  try{localStorage.setItem(KN_KEY,JSON.stringify(KNOW));}catch(e){console.error(e);}
+}
+function knowledgeFlat(company,max){
+  const k=KNOW[company];if(!k)return '';
+  const L={what:'What',buyer:'Buyer',pain_solved:'Pain solved',differentiators:'Differentiators',proof_points:'Proof points',pricing_model:'Pricing',competitors:'Competitors',messaging_angles:'Messaging angles',notes:'Notes'};
+  const t=Object.keys(L).filter(x=>k.profile[x]).map(x=>`${L[x]}: ${k.profile[x]}`).join('\n');
+  return max?t.slice(0,max):t;
+}
+function knowledgeContext(){
+  const parts=Object.keys(KNOW).map(c=>{const t=knowledgeFlat(c,1500);return t?`${c}${c==='Cytrix'?' (FAZE)':''}:\n${t}`:'';}).filter(Boolean);
+  return parts.length?'KNOWLEDGE LEARNED FROM COMPANY MATERIALS (trust this over guesses):\n'+parts.join('\n\n')+'\n':'';
+}
+function otFazeProfile(){
+  const k=knowledgeFlat('Cytrix',2500);
+  return FAZE_PROFILE+(k?'\nAdditional facts from the company\'s own materials (use only these, do not exaggerate):\n'+k:'');
+}
+function showKnowledge(){
+  const names=Object.keys(KNOW);
+  const msgs=document.getElementById('float-messages');
+  if(msgs&&!msgs.children.length)addFloatMsg('','ai');
+  if(!names.length){addFloatMsg('עדיין לא למדתי על אף חברה. גרור לכאן מצגת או PDF של חברה, או כתוב "תזכור ש…".','ai');return;}
+  addFloatMsg('📚 מה שלמדתי עד עכשיו:\n'+names.map(n=>`• ${n==='Cytrix'?'FAZE (Cytrix)':n} — ${(KNOW[n].sources||[]).join(', ')||'הערות מהשיחה'} · ${new Date(KNOW[n].updatedAt).toLocaleDateString('he-IL')}`).join('\n'),'ai');
+}
+
+// --- lazy libs ---
+const PDFJS_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+const PDFJS_WORKER='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const JSZIP_URL='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+function loadScript(url){return new Promise((res,rej)=>{const el=document.createElement('script');el.src=url;el.onload=res;el.onerror=()=>rej(new Error('לא הצלחתי לטעון ספרייה: '+url));document.head.appendChild(el);});}
+
+async function parsePdfFile(file){
+  if(!window.pdfjsLib)await loadScript(PDFJS_URL);
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_WORKER;
+  const buf=await file.arrayBuffer();
+  const pdf=await window.pdfjsLib.getDocument({data:buf}).promise;
+  const n=Math.min(pdf.numPages,40);
+  let text='';
+  for(let i=1;i<=n;i++){
+    const page=await pdf.getPage(i);
+    const tc=await page.getTextContent();
+    text+=`\n--- Slide/Page ${i} ---\n`+tc.items.map(x=>x.str).join(' ');
+  }
+  const images=[];
+  // sparse text = probably an image-based deck → render pages as images
+  if(text.replace(/--- Slide\/Page \d+ ---/g,'').trim().length<120*n){
+    const m=Math.min(pdf.numPages,12);
+    for(let i=1;i<=m;i++){
+      const page=await pdf.getPage(i);
+      const vp=page.getViewport({scale:1.0});
+      const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
+      await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+      images.push(cv.toDataURL('image/jpeg',0.6).split(',')[1]);
+    }
+  }
+  return{text:text.slice(0,40000),images,pages:pdf.numPages};
+}
+
+async function parsePptxFile(file){
+  if(!window.JSZip)await loadScript(JSZIP_URL);
+  const zip=await window.JSZip.loadAsync(await file.arrayBuffer());
+  const slides=Object.keys(zip.files).filter(f=>/^ppt\/slides\/slide\d+\.xml$/.test(f))
+    .sort((a,b)=>parseInt(a.match(/(\d+)\.xml/)[1])-parseInt(b.match(/(\d+)\.xml/)[1]));
+  let text='';
+  for(let i=0;i<slides.length&&i<60;i++){
+    const xml=await zip.files[slides[i]].async('string');
+    const runs=[...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(m=>m[1].replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'"));
+    text+=`\n--- Slide ${i+1} ---\n`+runs.join(' ');
+    const nf='ppt/notesSlides/notesSlide'+slides[i].match(/(\d+)\.xml/)[1]+'.xml';
+    if(zip.files[nf]){
+      const nx=await zip.files[nf].async('string');
+      const nr=[...nx.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(m=>m[1]).join(' ').trim();
+      if(nr)text+=`\n[Speaker notes] ${nr}`;
+    }
+  }
+  return{text:text.slice(0,40000),images:[],pages:slides.length};
+}
+
+async function handleFloatDocUpload(file){
+  const prev=document.getElementById('float-img-preview');
+  const label=document.getElementById('float-prev-label');
+  const thumb=document.getElementById('float-img-thumb');
+  const inp=document.getElementById('float-input');
+  _floatImageData=null;_floatDoc=null;
+  if(prev)prev.style.display='block';
+  if(thumb)thumb.style.display='none';
+  if(label)label.textContent='📄 קורא את '+file.name+'…';
+  try{
+    let r;
+    if(/\.pdf$/i.test(file.name)||file.type==='application/pdf')r=await parsePdfFile(file);
+    else if(/\.pptx$/i.test(file.name))r=await parsePptxFile(file);
+    else if(/\.(txt|md)$/i.test(file.name)||(file.type||'').startsWith('text/')){const t=await file.text();r={text:t.slice(0,40000),images:[],pages:1};}
+    else throw new Error('פורמט לא נתמך. אפשר PDF, PPTX, TXT או תמונה. (אם זה PPT ישן או Keynote, ייצא ל-PDF.)');
+    if(!r.text.trim()&&!r.images.length)throw new Error('לא מצאתי טקסט במסמך. נסה לייצא אותו ל-PDF.');
+    _floatDoc={name:file.name,text:r.text,images:r.images};
+    if(label)label.textContent=`📄 ${file.name} · ${r.pages} עמודים${r.images.length?' (נקרא כתמונות)':''} — לחץ ↑ כדי שאלמד`;
+    if(inp&&!inp.value.trim())inp.placeholder='אפשר לכתוב לאיזו חברה זה שייך, או פשוט ללחוץ ↑';
+    inp&&inp.focus();
+  }catch(e){
+    console.error(e);
+    if(label)label.textContent='❌ '+e.message;
+    _floatDoc=null;
+  }
+}
+
 let chatHistory=[];
 let _floatImageData=null; // base64 image pending send
+let _floatDoc=null; // parsed document pending send {name,text,images}
 
 function toggleFloatChat(){
   const win=document.getElementById('float-chat-window');
@@ -4051,6 +4183,9 @@ function clearFloatChat(){
 
 function clearFloatImage(){
   _floatImageData=null;
+  _floatDoc=null;
+  const _lb=document.getElementById('float-prev-label');if(_lb)_lb.textContent='תמונה מוכנה — לחץ ↑ לניתוח';
+  const _th=document.getElementById('float-img-thumb');if(_th)_th.style.display='';
   const prev=document.getElementById('float-img-preview');
   const thumb=document.getElementById('float-img-thumb');
   if(prev) prev.style.display='none';
@@ -4061,6 +4196,8 @@ function clearFloatImage(){
 
 function handleFloatImageUpload(input){
   const file=input.files[0]; if(!file) return;
+  if(!(file.type||'').startsWith('image/')){handleFloatDocUpload(file);return;}
+  _floatDoc=null;
   const reader=new FileReader();
   reader.onload=e=>{
     _floatImageData={base64:e.target.result.split(',')[1], mediaType:file.type||'image/jpeg'};
@@ -4080,7 +4217,9 @@ function handleFloatDrop(event){
   event.preventDefault();
   document.getElementById('float-drop-overlay').style.display='none';
   const file=event.dataTransfer.files[0];
-  if(!file||!file.type.startsWith('image/')) return;
+  if(!file) return;
+  const _okExt=/\.(pdf|pptx|txt|md)$/i.test(file.name);
+  if(!file.type.startsWith('image/')&&!_okExt){notif('פורמט לא נתמך. אפשר PDF, PPTX, TXT או תמונה');return;}
   const input=document.getElementById('float-img-input');
   // Simulate file input
   const dt=new DataTransfer();
@@ -4103,12 +4242,25 @@ function addFloatMsg(text,type,id){
 async function sendFloatChat(){
   const input=document.getElementById('float-input');
   const msg=input.value.trim();
-  if(!msg&&!_floatImageData) return;
+  if(!msg&&!_floatImageData&&!_floatDoc) return;
   input.value='';
 
   // Build user message content
   let userContent;
-  if(_floatImageData){
+  let callMessages=null;
+  let docMode=false;
+  if(_floatDoc){
+    docMode=true;
+    const d=_floatDoc;
+    _lastDocName=d.name;
+    const blocks=[];
+    (d.images||[]).forEach(b64=>blocks.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}}));
+    blocks.push({type:'text',text:`DOCUMENT: ${d.name}\n\n${d.text?d.text:'(no extractable text — see page images above)'}\n\nUSER NOTE: ${msg||'(none)'}`});
+    addFloatMsg('📄 '+d.name+(msg?' — '+msg:''),'user');
+    callMessages=[...chatHistory,{role:'user',content:blocks}];
+    userContent='[הועלה מסמך: '+d.name+(msg?' — '+msg:'')+']';
+    clearFloatImage();
+  } else if(_floatImageData){
     userContent=[
       {type:'image',source:{type:'base64',media_type:_floatImageData.mediaType,data:_floatImageData.base64}},
       {type:'text',text:msg||'נתח את ההזדמנות בתמונה הזו ותזהה: שם חברה, סכום גיוס, שלב, תחום, ואיש קשר'}
@@ -4128,7 +4280,7 @@ async function sendFloatChat(){
     const res=await fetch(WORKER_URL,{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({max_tokens:1000,system:buildContext(),messages:chatHistory})
+      body:JSON.stringify({max_tokens:docMode?2500:1000,system:buildContext()+(docMode?DOC_MODE_PROMPT:''),messages:callMessages||chatHistory})
     });
     const rawText=await res.text();
     if(!rawText||!rawText.trim()) throw new Error('Worker לא החזיר תשובה');
@@ -4144,6 +4296,7 @@ async function sendFloatChat(){
       const clean=reply.replace(/```json|```/g,'').trim();
       if(clean.startsWith('{')){
         const action=JSON.parse(clean);
+        if(action.action==='save_company_knowledge'&&_lastDocName)action.sourceName=_lastDocName;
         loadEl.className='chat-msg ai';
         loadEl.innerHTML='';
         loadEl.appendChild(buildActionCard(action));
@@ -4181,6 +4334,7 @@ PORTFOLIO COMPANIES: ${companyNames}
 COMPANIES DETAIL:\n${companySummary}
 ${investorSummary?`INVESTORS IN CRM:\n${investorSummary}\n`:''}
 PEOPLE IN CRM:\n${peopleSummary}
+${knowledgeContext()}
 
 INSTRUCTIONS — respond in the user's language (Hebrew or English):
 
@@ -4218,7 +4372,10 @@ Respond ONLY with JSON:
 4. ADD CLIENT:
 {"action":"add_client","personId":0,"personName":"...","company":"Portfolio Co","clientName":"...","clientType":"potential|signed"}
 
-5. QUESTION → answer in plain text, no JSON.
+5. TEACH: if the user asks you to remember / learn facts about a portfolio company (e.g. "תזכור ש...", "למד ש...", "remember that..."), respond ONLY with:
+{"action":"save_company_knowledge","company":"<portfolio company name; FAZE = Cytrix>","mode":"append","profile":{"notes":"<the facts, concise>"}}
+
+6. QUESTION → answer in plain text, no JSON. When answering about a company, use the KNOWLEDGE section above if present.
 
 IMPORTANT: For actions return ONLY the JSON. For questions return only text.`;
 }
@@ -4252,6 +4409,24 @@ function buildActionCard(action){
         </div>
         <div class="action-btns" style="margin-top:12px;">
           <button class="btn btn-primary btn-sm" style="background:var(--green);border-color:var(--green);" onclick="confirmAction(${JSON.stringify(action).replace(/"/g,'&quot;')})">✓ הוסף לCRM</button>
+          <button class="btn btn-ghost btn-sm" onclick="this.closest('.action-card').innerHTML='<span style=color:var(--muted)>בוטל</span>'">✕ בטל</button>
+        </div>
+      </div>`;
+  } else if(action.action==='save_company_knowledge'){
+    const prof=action.profile||{};
+    const labels={what:'מה זה',buyer:'הקונה',pain_solved:'הכאב שנפתר',differentiators:'בידול',proof_points:'הוכחות',pricing_model:'תמחור',competitors:'מתחרים',messaging_angles:'זוויות להודעות',open_questions:'מה חסר',notes:'הערות'};
+    const names=COMPANIES.map(c=>c.name);
+    const guess=(action.company||'').toLowerCase()==='faze'?'Cytrix':action.company;
+    const opts=names.map(n=>`<option value="${esc4(n)}"${n.toLowerCase()===String(guess||'').toLowerCase()?' selected':''}>${esc4(n==='Cytrix'?'FAZE (Cytrix)':n)}</option>`).join('');
+    const extra=names.some(n=>n.toLowerCase()===String(guess||'').toLowerCase())?'':`<option value="${esc4(action.company||'')}" selected>${esc4(action.company||'חברה חדשה')}</option>`;
+    wrap.innerHTML=`
+      <div class="action-card" style="border-color:var(--blue);">
+        <div class="action-card-title" style="color:var(--blue);">📚 ללמוד על החברה — לשמור?</div>
+        <div class="action-field"><span class="action-field-label">חברה</span>
+          <select id="kn-co-sel" style="margin:0;font-size:12px;">${extra}${opts}</select></div>
+        ${Object.keys(labels).filter(k=>prof[k]&&prof[k]!=='—').map(k=>`<div class="action-field"><span class="action-field-label">${labels[k]}</span><span class="action-field-value" style="white-space:pre-wrap;">${esc4(prof[k])}</span></div>`).join('')}
+        <div class="action-btns" style="margin-top:12px;">
+          <button class="btn btn-primary btn-sm" style="background:var(--blue);border-color:var(--blue);" onclick="confirmAction(${JSON.stringify(action).replace(/"/g,'&quot;')})">✓ שמור</button>
           <button class="btn btn-ghost btn-sm" onclick="this.closest('.action-card').innerHTML='<span style=color:var(--muted)>בוטל</span>'">✕ בטל</button>
         </div>
       </div>`;
@@ -4309,6 +4484,15 @@ function confirmAction(actionStr){
   try{action=typeof actionStr==='string'?JSON.parse(actionStr.replace(/&quot;/g,'"')):actionStr;}
   catch(e){notif('Error parsing action');return;}
 
+  if(action.action==='save_company_knowledge'){
+    const sel=document.getElementById('kn-co-sel');
+    const co=(sel&&sel.value)||action.company||'';
+    if(!co){notif('בחר חברה');return;}
+    saveKnowledge(co,action.profile||{},action.mode,action.sourceName);
+    addFloatMsg(`✓ למדתי על ${co==='Cytrix'?'FAZE (Cytrix)':co}. אשתמש בזה בשיחות ובהודעות Outreach.`,'ai');
+    notif('נשמר ✓');
+    return;
+  }
   if(action.action==='add_person'){
     PEOPLE.push({
       id:nextId++,
