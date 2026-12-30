@@ -4918,6 +4918,7 @@ function removeFinder(coId, idx, fi){
   }
   status(false);
   window.showDriveReminder=function(){};
+  const old=document.getElementById('drive-reminder');if(old)old.remove();
   function drop(){gdriveToken=null;ready=false;localStorage.removeItem(TOKEN);status(false);}
 
   window.gdriveAutoSave=function(data){
@@ -4984,7 +4985,7 @@ function removeFinder(coId, idx, fi){
     const rows=parseCSV(text);if(!rows.length)return;
     liConnections=rows;
     otRows=rows.map(r=>({name:((r['first name']||r.firstname||'')+' '+(r['last name']||r.lastname||'')).trim(),title:r.position||r.title||r['job title']||'',company:r.company||r['company name']||'',url:r.url||r['profile url']||'',email:r['email address']||r.email||'',connected:r['connected on']||''})).filter(r=>r.name);
-    const msg=`${rows.length} קשרים מהקובץ האחרון (${new Date(at).toLocaleDateString('he-IL')})`;
+    const msg=`${rows.length} קשרים מהקובץ האחרון ${at?'('+new Date(at).toLocaleDateString('he-IL')+')':''}`;
     ['li-status-active','ot-status'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=msg;});
     ['li-run-btn-active','ot-score-btn'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=false;});
   }
@@ -5028,7 +5029,7 @@ function removeFinder(coId, idx, fi){
     };
     rd.readAsText(file);
   },true);
-  const local=localStorage.getItem(KEY);if(local)use(local,localStorage.getItem(AT)||Date.now());
+  const local=localStorage.getItem(KEY);if(local)use(local,localStorage.getItem(AT));
 })();
 </script>
 </body>
