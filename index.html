@@ -4946,29 +4946,89 @@ function removeFinder(coId, idx, fi){
       load();renderDash();renderCompanies();renderPeople();renderClientsPage();renderRevenue();
       localStorage.setItem(SYNCED,f.modifiedTime);localStorage.removeItem(PENDING);ready=true;
     }
-    updateGdriveBtn(true);status(true);notif('✅ מסונכרן עם Google Drive');
+    updateGdriveBtn(true);status(true);if(window.liSync)window.liSync();notif('✅ מסונכרן עם Google Drive');
   }
 
   function connect(){
-    if(gdriveToken||busy||!window.google)return;
-    busy=true;ready=false;
+    const exp=(()=>{try{return JSON.parse(localStorage.getItem(TOKEN)).exp;}catch(e){return 0;}})();
+    const renew=!!gdriveToken&&ready;
+    if((gdriveToken&&exp-Date.now()>600000)||busy||!window.google)return;
+    busy=true;if(!renew)ready=false;
     google.accounts.oauth2.initTokenClient({
       client_id:GDRIVE_CLIENT_ID,scope:GDRIVE_SCOPE,prompt:'',
       callback:r=>{
         if(r.error){busy=false;return;}
         gdriveToken=r.access_token;gdriveEnabled=true;
         localStorage.setItem(TOKEN,JSON.stringify({t:r.access_token,exp:Date.now()+(r.expires_in-60)*1000}));
+        if(renew){busy=false;status(true);return;}
         sync().catch(()=>{drop();notif('⚠️ שגיאת סנכרון עם Drive');}).finally(()=>busy=false);
       },
       error_callback:()=>busy=false
     }).requestAccessToken();
   }
   document.addEventListener('click',connect,true);
+  setInterval(()=>{try{const x=JSON.parse(localStorage.getItem(TOKEN));if(x&&x.exp<Date.now())drop();}catch(e){}},60000);
   let saved=null;try{saved=JSON.parse(localStorage.getItem(TOKEN));}catch(e){}
   if(saved&&saved.exp>Date.now()){
     gdriveToken=saved.t;gdriveEnabled=true;busy=true;
     sync().catch(()=>drop()).finally(()=>busy=false);
   }
+})();
+</script>
+<script>
+// Keeps the last LinkedIn Connections.csv (browser + Google Drive) so it is not re-uploaded.
+(function(){
+  const KEY='tailwind_linkedin_csv', AT='tailwind_linkedin_at', NAME='tailwind_linkedin.csv';
+  const H=()=>({Authorization:'Bearer '+gdriveToken});
+  function use(text,at){
+    const rows=parseCSV(text);if(!rows.length)return;
+    liConnections=rows;
+    otRows=rows.map(r=>({name:((r['first name']||r.firstname||'')+' '+(r['last name']||r.lastname||'')).trim(),title:r.position||r.title||r['job title']||'',company:r.company||r['company name']||'',url:r.url||r['profile url']||'',email:r['email address']||r.email||'',connected:r['connected on']||''})).filter(r=>r.name);
+    const msg=`${rows.length} קשרים מהקובץ האחרון (${new Date(at).toLocaleDateString('he-IL')})`;
+    ['li-status-active','ot-status'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=msg;});
+    ['li-run-btn-active','ot-score-btn'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=false;});
+  }
+  function store(text,at){try{localStorage.setItem(KEY,text);localStorage.setItem(AT,at);}catch(e){notif('⚠️ אין מקום בדפדפן לשמור את הקובץ');}}
+  async function find(){
+    const r=await fetch(`https://www.googleapis.com/drive/v3/files?q=name='${NAME}' and trashed=false&spaces=drive&fields=files(id,modifiedTime)`,{headers:H(),cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);
+    return (await r.json()).files[0];
+  }
+  async function push(text){
+    if(!gdriveToken)return;
+    let f=await find();
+    if(!f){
+      const c=await fetch('https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{...H(),'Content-Type':'application/json'},body:JSON.stringify({name:NAME,mimeType:'text/csv'})});
+      f=await c.json();
+    }
+    const u=await fetch(`https://www.googleapis.com/upload/drive/v3/files/${f.id}?uploadType=media`,{method:'PATCH',headers:{...H(),'Content-Type':'text/csv'},body:text});
+    if(!u.ok)throw new Error(u.status);
+    localStorage.removeItem(KEY+'_pending');
+  }
+  // Called after each Drive sync: upload a file not yet saved, or take a newer one from Drive.
+  window.liSync=async function(){
+    try{
+      const local=localStorage.getItem(KEY);
+      if(localStorage.getItem(KEY+'_pending')&&local){await push(local);return;}
+      const f=await find();if(!f)return;
+      if(local&&new Date(localStorage.getItem(AT))>=new Date(f.modifiedTime))return;
+      const r=await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`,{headers:H(),cache:'no-store'});
+      if(!r.ok)return;
+      const text=await r.text();store(text,f.modifiedTime);use(text,f.modifiedTime);
+    }catch(e){notif('⚠️ קובץ הלינקדאין לא סונכרן עם Drive');}
+  };
+  document.addEventListener('change',e=>{
+    if(!['li-file','ot-file'].includes(e.target.id))return;
+    const file=e.target.files[0];if(!file)return;
+    const rd=new FileReader();
+    rd.onload=ev=>{
+      const text=ev.target.result;if(!parseCSV(text).length)return;
+      const at=new Date().toISOString();store(text,at);localStorage.setItem(KEY+'_pending','1');
+      push(text).catch(()=>notif('⚠️ הקובץ נשמר בדפדפן, יעלה ל-Drive בסנכרון הבא'));
+    };
+    rd.readAsText(file);
+  },true);
+  const local=localStorage.getItem(KEY);if(local)use(local,localStorage.getItem(AT)||Date.now());
 })();
 </script>
 </body>
