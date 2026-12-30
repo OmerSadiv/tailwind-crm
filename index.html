@@ -4898,5 +4898,60 @@ function removeFinder(coId, idx, fi){
   save(); openCompanyModal(coId);
 }
 </script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script>
+// Auto Google Drive connection: connects on the first click, Drive is the database.
+(function(){
+  if(!localStorage.getItem('gdrive_enabled'))return;
+  const PENDING='tailwind_pending', SYNCED='tailwind_synced_at';
+  const api=(path,opts={})=>fetch('https://www.googleapis.com/'+path,{...opts,cache:'no-store',headers:{Authorization:'Bearer '+gdriveToken,...(opts.headers||{})}}).then(r=>{if(!r.ok){if(r.status===401)gdriveToken=null;throw new Error(r.status);}return r.json();});
+  const meta=()=>api(`drive/v3/files?q=name='${GDRIVE_FILENAME}' and trashed=false&spaces=drive&fields=files(id,modifiedTime)`).then(r=>r.files[0]);
+  let busy=false, ready=false, queue=Promise.resolve();
+
+  window.gdriveAutoSave=function(data){
+    localStorage.setItem(PENDING,'1');
+    if(!gdriveToken||!ready||!gdriveFileId)return queue;
+    queue=queue.then(async()=>{
+      const r=await api(`upload/drive/v3/files/${gdriveFileId}?uploadType=media&fields=modifiedTime`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:data});
+      localStorage.setItem(SYNCED,r.modifiedTime);localStorage.removeItem(PENDING);
+    }).catch(()=>notif('⚠️ לא נשמר ב-Drive, יישמר בלחיצה הבאה'));
+    return queue;
+  };
+  const origSave=window.save;
+  window.save=function(){localStorage.setItem(PENDING,'1');origSave();};
+
+  async function sync(){
+    const f=await meta();
+    if(!f){notif('⚠️ לא נמצא קובץ נתונים ב-Drive');return;}
+    gdriveFileId=f.id;
+    if(localStorage.getItem(PENDING)&&localStorage.getItem(SYNCED)===f.modifiedTime){
+      ready=true;await gdriveAutoSave(localStorage.getItem(SK));
+    }else{
+      const data=await api(`drive/v3/files/${f.id}?alt=media`);
+      if(!data.people||!data.clients)throw new Error('bad file');
+      const old=localStorage.getItem(SK);if(old)localStorage.setItem('tailwind_before_sync',old);
+      localStorage.setItem(SK,JSON.stringify(data));localStorage.setItem(SK_BACKUP,JSON.stringify(data));
+      load();renderDash();renderCompanies();renderPeople();renderClientsPage();renderRevenue();
+      localStorage.setItem(SYNCED,f.modifiedTime);localStorage.removeItem(PENDING);ready=true;
+    }
+    updateGdriveBtn(true);notif('✅ מסונכרן עם Google Drive');
+  }
+
+  function connect(){
+    if(gdriveToken||busy||!window.google)return;
+    busy=true;ready=false;
+    google.accounts.oauth2.initTokenClient({
+      client_id:GDRIVE_CLIENT_ID,scope:GDRIVE_SCOPE,prompt:'',
+      callback:r=>{
+        if(r.error){busy=false;return;}
+        gdriveToken=r.access_token;gdriveEnabled=true;
+        sync().catch(()=>{gdriveToken=null;notif('⚠️ שגיאת סנכרון עם Drive');}).finally(()=>busy=false);
+      },
+      error_callback:()=>busy=false
+    }).requestAccessToken();
+  }
+  document.addEventListener('click',connect,true);
+})();
+</script>
 </body>
 </html>
